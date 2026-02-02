@@ -1,0 +1,205 @@
+const { calendar } = require('@googleapis/calendar');
+const { OAuth2Client } = require('google-auth-library');
+const fs = require('fs-extra');
+const path = require('path');
+const { app } = require('electron');
+const http = require('http');
+const url = require('url');
+
+class Calendar {
+  constructor() {
+    this.oauth2Client = null;
+    this.credentialsPath = path.join(app.getPath('userData'), 'CalendarTrackerCredentials.json');
+    this.tokenPath = path.join(app.getPath('userData'), 'token.json');
+    
+    this.loadToken();
+  }
+
+  loadToken() {
+    try {
+      if (fs.existsSync(this.tokenPath)) {
+        const token = JSON.parse(fs.readFileSync(this.tokenPath, 'utf8'));
+        this.setOAuth2Client(token);
+      }
+    } catch (error) {
+      console.log('No saved token found');
+    }
+  }
+
+  setOAuth2Client(token) {
+    const secrets = this.getSecrets();
+    if (!secrets) return;
+
+    this.oauth2Client = new OAuth2Client(
+      secrets.client_id,
+      secrets.client_secret,
+      secrets.redirect_uris[0]
+    );
+    this.oauth2Client.setCredentials(token);
+  }
+
+  getSecrets() {
+    try {
+      if (!fs.existsSync(this.credentialsPath)) {
+        throw new Error(`CalendarTrackerCredentials.json not found at ${this.credentialsPath}`);
+      }
+      return JSON.parse(fs.readFileSync(this.credentialsPath, 'utf8')).installed;
+    } catch (error) {
+      console.error('Error loading credentials:', error);
+      throw error;
+    }
+  }
+
+  async authorize() {
+    const secrets = this.getSecrets();
+    this.oauth2Client = new OAuth2Client(
+      secrets.client_id,
+      secrets.client_secret,
+      secrets.redirect_uris[0]
+    );
+
+    const authUrl = this.oauth2Client.generateAuthUrl({
+      access_type: 'offline',
+      scope: ['https://www.googleapis.com/auth/calendar']
+    });
+
+    return new Promise((resolve, reject) => {
+      const server = http.createServer(async (req, res) => {
+        const parsedUrl = url.parse(req.url, true);
+        const code = parsedUrl.query.code;
+
+        if (code) {
+          try {
+            const { tokens } = await this.oauth2Client.getToken(code);
+            this.oauth2Client.setCredentials(tokens);
+            fs.writeFileSync(this.tokenPath, JSON.stringify(tokens));
+
+            res.writeHead(200, { 'Content-Type': 'text/html' });
+            res.end('<h1>✅ Authorization successful! You can close this window.</h1>');
+            server.close();
+            resolve('Authorization successful! You can now add homework events.');
+          } catch (error) {
+            res.writeHead(400, { 'Content-Type': 'text/html' });
+            res.end(`<h1>❌ Authorization failed: ${error.message}</h1>`);
+            server.close();
+            reject(error);
+          }
+        }
+      });
+
+      server.listen(3000, () => {
+        require('electron').shell.openExternal(authUrl);
+      });
+
+      setTimeout(() => {
+        server.close();
+        reject(new Error('Authorization timeout'));
+      }, 5 * 60 * 1000); // 5 minute timeout
+    });
+  }
+
+  // Return an auth URL for manual flows where the local server cannot capture the code
+  getAuthUrl() {
+    const secrets = this.getSecrets();
+    this.oauth2Client = new OAuth2Client(
+      secrets.client_id,
+      secrets.client_secret,
+      secrets.redirect_uris[0]
+    );
+
+    const authUrl = this.oauth2Client.generateAuthUrl({
+      access_type: 'offline',
+      scope: ['https://www.googleapis.com/auth/calendar']
+    });
+
+    return authUrl;
+  }
+
+  // Exchange an authorization code (pasted manually) for tokens and save them
+  async exchangeCode(code) {
+    if (!this.oauth2Client) {
+      const secrets = this.getSecrets();
+      this.oauth2Client = new OAuth2Client(
+        secrets.client_id,
+        secrets.client_secret,
+        secrets.redirect_uris[0]
+      );
+    }
+
+    const { tokens } = await this.oauth2Client.getToken(code);
+    this.oauth2Client.setCredentials(tokens);
+    fs.writeFileSync(this.tokenPath, JSON.stringify(tokens));
+    return 'Authorization successful! You can now add homework events.';
+  }
+
+  isAuthorized() {
+    return this.oauth2Client !== null && this.oauth2Client.credentials;
+  }
+
+  async addHWEvent(data) {
+    if (!this.isAuthorized()) {
+      throw new Error('Not authorized. Please authorize first.');
+    }
+
+    const { course, title, hwUrl, dueDate, colorId } = data;
+    const eventColor = colorId || '11';
+    const calendarApi = calendar({ version: 'v3', auth: this.oauth2Client });
+
+    const [datePart, timePart] = dueDate.split(' ');
+    const [year, month, day] = datePart.split('-').map(Number);
+    const isAllDay = !timePart;
+
+    let event;
+    if (isAllDay) {
+      const nextDay = new Date(year, month - 1, day + 1);
+      const nextDayStr = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
+
+      event = {
+        summary: `${course} - ${title}`,
+        description: `Homework due • Tracked from Calendar Tracker${hwUrl ? `\n\n📎 Assignment: ${hwUrl}` : ''}`,
+        colorId: eventColor,
+        start: {
+          date: datePart
+        },
+        end: {
+          date: nextDayStr
+        }
+      };
+    } else {
+      const [hour, minute] = (timePart || '00:00').split(':').map(Number);
+      const pstOffsetMs = 8 * 60 * 60 * 1000;
+      const pstTime = Date.UTC(year, month - 1, day, hour, minute, 0) + pstOffsetMs;
+      const dueDateTime = new Date(pstTime);
+
+      event = {
+        summary: `${course} - ${title}`,
+        description: `Homework due • Tracked from Calendar Tracker${hwUrl ? `\n\n📎 Assignment: ${hwUrl}` : ''}`,
+        colorId: eventColor,
+        start: {
+          dateTime: dueDateTime.toISOString(),
+          timeZone: 'America/Los_Angeles'
+        },
+        end: {
+          dateTime: new Date(dueDateTime.getTime() + 30 * 60 * 1000).toISOString(),
+          timeZone: 'America/Los_Angeles'
+        },
+        reminders: {
+          useDefault: false,
+          overrides: [
+            { method: 'popup', minutes: 1440 },
+            { method: 'popup', minutes: 180 }
+          ]
+        }
+      };
+    }
+
+    const response = await calendarApi.events.insert({
+      calendarId: 'primary',
+      requestBody: event
+    });
+
+    return `✅ HW added! ${response.data.htmlLink}`;
+  }
+}
+
+module.exports = { Calendar };

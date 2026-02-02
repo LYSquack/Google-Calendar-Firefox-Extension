@@ -1,0 +1,22 @@
+{
+  "name": "calendar-tracker-app",
+  "version": "1.0.0",
+  "description": "Homework Calendar Tracker - Standalone Desktop App",
+  "main": "src/main.js",
+  "homepage": "./",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder"
+  },
+  "author": "Your Name",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.6.4"
+  },
+  "dependencies": {
+    "@googleapis/calendar": "^14.2.0",
+    "google-auth-library": "^10.5.0"
+  }
+}
