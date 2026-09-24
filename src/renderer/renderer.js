@@ -177,12 +177,23 @@ async function authorize() {
   }
 }
 
+function parseHwLinks(rawText) {
+  if (!rawText) return [];
+
+  return rawText
+    .split(/[\n,]+/)
+    .map(link => link.trim())
+    .filter(Boolean)
+    .filter(link => /^https?:\/\//i.test(link));
+}
+
 async function handleAddHW(e) {
   e.preventDefault();
 
   const course = document.getElementById('course').value.trim();
   const title = document.getElementById('title').value.trim();
-  const hwUrl = document.getElementById('hw-url').value.trim();
+  const hwUrlField = document.getElementById('hw-url').value.trim();
+  const hwUrls = parseHwLinks(hwUrlField);
   const dueDate = document.getElementById('due-date').value.trim();
   const dueTime = document.getElementById('due-time').value.trim();
   const dueAmPm = document.getElementById('due-ampm').value.trim();
@@ -217,14 +228,16 @@ async function handleAddHW(e) {
       ? {
           course,
           title,
-          hwUrl,
+          hwUrl: hwUrls[0] || '',
+          hwUrls,
           dueDate: dueDate.split(' ')[0],
           colorId: '5'
         }
       : {
           course,
           title,
-          hwUrl,
+          hwUrl: hwUrls[0] || '',
+          hwUrls,
           dueDate: finalDueDate
         };
 

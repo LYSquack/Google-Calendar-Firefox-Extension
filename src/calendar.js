@@ -141,9 +141,11 @@ class Calendar {
       throw new Error('Not authorized. Please authorize first.');
     }
 
-    const { course, title, hwUrl, dueDate, colorId } = data;
+    const { course, title, hwUrl, hwUrls, dueDate, colorId } = data;
     const eventColor = colorId || '11';
     const calendarApi = calendar({ version: 'v3', auth: this.oauth2Client });
+    const validLinks = Array.isArray(hwUrls) ? hwUrls.filter(Boolean) : [];
+    const primaryLink = hwUrl || validLinks[0] || '';
 
     const match = /^([0-9]{4}-[0-9]{2}-[0-9]{2})(?:\s+([0-9]{1,2}):([0-9]{2})(?:\s*([AaPp][Mm]))?)?$/.exec(dueDate.trim());
     if (!match) {
@@ -159,9 +161,13 @@ class Calendar {
       const nextDay = new Date(year, month - 1, day + 1);
       const nextDayStr = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
 
+      const descriptionLinks = validLinks.length > 0
+        ? `\n\n📎 Links:\n${validLinks.map(link => `- ${link}`).join('\n')}`
+        : (primaryLink ? `\n\n📎 Assignment: ${primaryLink}` : '');
+
       event = {
         summary: `${course} - ${title}`,
-        description: `Homework due • Tracked from Calendar Tracker${hwUrl ? `\n\n📎 Assignment: ${hwUrl}` : ''}`,
+        description: `Homework due • Tracked from Calendar Tracker${descriptionLinks}`,
         colorId: eventColor,
         start: {
           date: datePart
@@ -205,9 +211,13 @@ class Calendar {
 
       const dueDateTime = new Date(Date.UTC(year, month - 1, day, hour, minute) - (pacificOffsetMinutes * 60 * 1000));
 
+      const descriptionLinks = validLinks.length > 0
+        ? `\n\n📎 Links:\n${validLinks.map(link => `- ${link}`).join('\n')}`
+        : (primaryLink ? `\n\n📎 Assignment: ${primaryLink}` : '');
+
       event = {
         summary: `${course} - ${title}`,
-        description: `Homework due • Tracked from Calendar Tracker${hwUrl ? `\n\n📎 Assignment: ${hwUrl}` : ''}`,
+        description: `Homework due • Tracked from Calendar Tracker${descriptionLinks}`,
         colorId: eventColor,
         start: {
           dateTime: dueDateTime.toISOString(),
