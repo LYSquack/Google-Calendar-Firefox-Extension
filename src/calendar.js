@@ -179,9 +179,31 @@ class Calendar {
         if (!isPm && hour === 12) hour = 0;
       }
 
-      const pstOffsetMs = 8 * 60 * 60 * 1000;
-      const pstTime = Date.UTC(year, month - 1, day, hour, minute, 0) + pstOffsetMs;
-      const dueDateTime = new Date(pstTime);
+      const pacificOffsetMinutes = (() => {
+        const sample = new Date(Date.UTC(year, month - 1, day, hour, minute));
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Los_Angeles',
+          timeZoneName: 'shortOffset',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }).formatToParts(sample);
+
+        const offsetName = parts.find(part => part.type === 'timeZoneName')?.value || 'GMT-8';
+        const match = offsetName.match(/GMT([+-])(\d{1,2})(?::?(\d{2}))?/);
+        if (!match) return 480;
+
+        const sign = match[1] === '-' ? -1 : 1;
+        const offsetHours = Number(match[2]);
+        const offsetMinutes = Number(match[3] || 0);
+        return sign * (offsetHours * 60 + offsetMinutes);
+      })();
+
+      const dueDateTime = new Date(Date.UTC(year, month - 1, day, hour, minute) - (pacificOffsetMinutes * 60 * 1000));
 
       event = {
         summary: `${course} - ${title}`,
