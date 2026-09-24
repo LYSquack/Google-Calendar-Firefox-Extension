@@ -145,9 +145,14 @@ class Calendar {
     const eventColor = colorId || '11';
     const calendarApi = calendar({ version: 'v3', auth: this.oauth2Client });
 
-    const [datePart, timePart] = dueDate.split(' ');
+    const match = /^([0-9]{4}-[0-9]{2}-[0-9]{2})(?:\s+([0-9]{1,2}):([0-9]{2})(?:\s*([AaPp][Mm]))?)?$/.exec(dueDate.trim());
+    if (!match) {
+      throw new Error('Due date must be in YYYY-MM-DD format or YYYY-MM-DD HH:MM AM/PM format.');
+    }
+
+    const [, datePart, timeHour, timeMinute, meridiem] = match;
     const [year, month, day] = datePart.split('-').map(Number);
-    const isAllDay = !timePart;
+    const isAllDay = !timeHour;
 
     let event;
     if (isAllDay) {
@@ -166,7 +171,14 @@ class Calendar {
         }
       };
     } else {
-      const [hour, minute] = (timePart || '00:00').split(':').map(Number);
+      let hour = Number(timeHour);
+      const minute = Number(timeMinute);
+      if (meridiem) {
+        const isPm = meridiem.toUpperCase() === 'PM';
+        if (isPm && hour !== 12) hour += 12;
+        if (!isPm && hour === 12) hour = 0;
+      }
+
       const pstOffsetMs = 8 * 60 * 60 * 1000;
       const pstTime = Date.UTC(year, month - 1, day, hour, minute, 0) + pstOffsetMs;
       const dueDateTime = new Date(pstTime);

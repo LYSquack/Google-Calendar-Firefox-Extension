@@ -184,10 +184,28 @@ async function handleAddHW(e) {
   const title = document.getElementById('title').value.trim();
   const hwUrl = document.getElementById('hw-url').value.trim();
   const dueDate = document.getElementById('due-date').value.trim();
+  const dueTime = document.getElementById('due-time').value.trim();
+  const dueAmPm = document.getElementById('due-ampm').value.trim();
 
   if (!course || !title || !dueDate) {
     showFormMessage('Please fill in all required fields', 'error');
     return;
+  }
+
+  let finalDueDate = dueDate;
+  if (dueTime) {
+    const validTime = /^\d{1,2}:\d{2}$/.test(dueTime);
+    if (!validTime) {
+      showFormMessage('Time must be in HH:MM format, for example 08:30.', 'error');
+      return;
+    }
+
+    if (!dueAmPm) {
+      showFormMessage('Please select AM or PM for the time.', 'error');
+      return;
+    }
+
+    finalDueDate = `${dueDate} ${dueTime} ${dueAmPm}`;
   }
 
   const submitBtn = hwForm.querySelector('button[type="submit"]');
@@ -195,47 +213,29 @@ async function handleAddHW(e) {
   showFormMessage('Adding to calendar...', 'success');
 
   try {
-    // For test mode, enforce all-day and purple color
-    if (currentMode === 'test') {
-      const dateOnly = dueDate.split(' ')[0];
-      const result = await window.api.addHW({
-        course,
-        title,
-        hwUrl,
-        dueDate: dateOnly,
-        colorId: '5'
-      });
+    const payload = currentMode === 'test'
+      ? {
+          course,
+          title,
+          hwUrl,
+          dueDate: dueDate.split(' ')[0],
+          colorId: '5'
+        }
+      : {
+          course,
+          title,
+          hwUrl,
+          dueDate: finalDueDate
+        };
 
-      if (result.success) {
-        showFormMessage(result.message, 'success');
-        hwForm.reset();
-        document.getElementById('due-date').value = '2026-02-02';
-        document.getElementById('course').value = 'CS130';
-      } else {
-        showFormMessage(`Error: ${result.message}`, 'error');
-      }
-    } else {
-      const result = await window.api.addHW({
-        course,
-        title,
-        hwUrl,
-        dueDate
-      });
-
-      if (result.success) {
-        showFormMessage(result.message, 'success');
-        hwForm.reset();
-        document.getElementById('due-date').value = '2026-02-02';
-        document.getElementById('course').value = 'CS130';
-      } else {
-        showFormMessage(`Error: ${result.message}`, 'error');
-      }
-    }
+    const result = await window.api.addHW(payload);
 
     if (result.success) {
       showFormMessage(result.message, 'success');
       hwForm.reset();
       document.getElementById('due-date').value = '2026-02-02';
+      document.getElementById('due-time').value = '';
+      document.getElementById('due-ampm').value = '';
       document.getElementById('course').value = 'CS130';
     } else {
       showFormMessage(`Error: ${result.message}`, 'error');

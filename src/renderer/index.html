@@ -71,11 +71,29 @@
             <input 
               type="text" 
               id="due-date" 
-              placeholder="YYYY-MM-DD or YYYY-MM-DD HH:MM" 
+              placeholder="YYYY-MM-DD" 
               value="2026-02-02"
               required
             >
-            <small>Format: YYYY-MM-DD (all-day) or YYYY-MM-DD HH:MM (timed)</small>
+            <small>Use YYYY-MM-DD for all-day events</small>
+          </div>
+
+          <div class="form-group">
+            <label for="due-time">Time (Optional)</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input 
+                type="text" 
+                id="due-time" 
+                placeholder="HH:MM" 
+                style="flex:1;"
+              >
+              <select id="due-ampm" style="min-width:80px;">
+                <option value="">--</option>
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
+            <small>Optional. Example: 8:30 PM</small>
           </div>
 
           <button type="submit" class="btn btn-success">Add to Calendar</button>
