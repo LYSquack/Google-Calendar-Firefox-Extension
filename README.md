@@ -66,6 +66,12 @@ npm run build
 
 This creates installers for your platform.
 
+## Firefox Extension
+
+A separate Firefox WebExtension is available in [`firefox-extension/`](./firefox-extension/). It keeps the Electron app intact and provides a browser popup for adding homework and test dates to Google Calendar.
+
+For local installation and Google OAuth setup, follow [`firefox-extension/README.md`](./firefox-extension/README.md). Google OAuth requires your own client ID; some Google client configurations may reject Firefox's loopback callback and require a trusted HTTPS OAuth backend.
+
 ## Usage
 
 1. **Authorize**: Click "Authorize with Google" to connect your account

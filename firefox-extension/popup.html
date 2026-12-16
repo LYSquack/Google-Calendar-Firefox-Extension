@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Homework Calendar Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+  <div class="container">
+    <header>
+      <h1>Homework Calendar Tracker</h1>
+      <p>Add assignments to Google Calendar</p>
+    </header>
+
+    <main>
+      <section class="section">
+        <h2>Google Calendar</h2>
+        <p id="auth-status" class="status unauthorized">Checking connection...</p>
+        <button id="authorize-btn" class="btn btn-primary" type="button">Connect Google Calendar</button>
+        <button id="disconnect-btn" class="btn btn-secondary" type="button" hidden>Disconnect</button>
+        <p id="auth-message" class="message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="step2-choice" class="section" hidden>
+        <h2>Choose an action</h2>
+        <button id="choice-addhw" class="btn btn-success" type="button">Add Homework</button>
+        <button id="choice-addtest" class="btn btn-test" type="button">Add Test Date</button>
+      </section>
+
+      <section id="form-section" class="section" hidden>
+        <h2 id="form-title">Add Homework</h2>
+        <button id="step2-back" class="btn btn-secondary back-button" type="button">Back</button>
+        <form id="hw-form">
+          <div class="form-group">
+            <label for="course">Course</label>
+            <input id="course" type="text" placeholder="e.g., CS130" value="CS130" required>
+          </div>
+          <div class="form-group">
+            <label for="title">Homework title</label>
+            <input id="title" type="text" placeholder="e.g., Assignment 3" required>
+          </div>
+          <div class="form-group">
+            <label for="hw-url">Homework link(s), optional</label>
+            <textarea id="hw-url" rows="3" placeholder="One URL per line"></textarea>
+            <small>Only http:// and https:// links are added.</small>
+          </div>
+          <div class="form-group">
+            <label for="due-date">Due date</label>
+            <input id="due-date" type="text" placeholder="YYYY-MM-DD" required>
+            <small>Use YYYY-MM-DD for an all-day event.</small>
+          </div>
+          <div class="form-group">
+            <label for="due-time">Due time, optional</label>
+            <div class="time-fields">
+              <input id="due-time" type="text" placeholder="HH:MM" aria-label="Due time">
+              <select id="due-ampm" aria-label="AM or PM">
+                <option value="">--</option>
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
+            <small>For example, 8:30 PM. Times use Pacific Time.</small>
+          </div>
+          <button id="submit-btn" type="submit" class="btn btn-success">Add to Calendar</button>
+        </form>
+        <p id="form-message" class="message" role="status" aria-live="polite"></p>
+      </section>
+
+      <p class="settings-link"><a id="open-settings" href="#">Extension setup and OAuth settings</a></p>
+    </main>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Homework Calendar Tracker",
+  "version": "1.0.0",
+  "description": "Add homework and test dates to Google Calendar.",
+  "permissions": [
+    "identity",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://accounts.google.com/*",
+    "https://oauth2.googleapis.com/*",
+    "https://www.googleapis.com/*"
+  ],
+  "action": {
+    "default_title": "Homework Calendar Tracker",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "homework-calendar-tracker@calendartrackerapp.local"
+    }
+  }
+}
