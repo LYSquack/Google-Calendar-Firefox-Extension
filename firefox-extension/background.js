@@ -51,7 +51,6 @@ async function authorize() {
 
   const callback = await browser.identity.launchWebAuthFlow({
     interactive: true,
-    redirect_uri: redirectUri,
     url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
   });
 
