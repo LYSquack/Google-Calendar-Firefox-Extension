@@ -14,6 +14,6 @@ Temporary add-ons are removed when Firefox restarts. For regular use, package an
 
 ## OAuth note
 
-The extension uses Firefox's identity API, the loopback redirect format documented by Mozilla, and authorization code flow with PKCE. It stores tokens in the Firefox extension's local storage. No Google client secret is included.
+The extension uses Firefox's identity API and Google's implicit flow. The resulting short-lived access token is stored in Firefox extension storage and cannot be refreshed, so reconnect after it expires. Google recommends authorization code with PKCE instead; this legacy flow is used here to avoid putting a client secret in the extension.
 
 Google's OAuth redirect handling may reject the Firefox loopback callback for a particular client (`redirect_uri_mismatch`). If that occurs, direct browser-extension OAuth is not available for that client configuration; use a trusted HTTPS OAuth backend rather than embedding a web-client secret in the add-on.

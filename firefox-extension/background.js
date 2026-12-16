@@ -21,8 +21,9 @@ browser.runtime.onMessage.addListener((message) => {
 
 async function getStatus() {
   const stored = await browser.storage.local.get([TOKEN_STORAGE_KEY, CLIENT_ID_STORAGE_KEY]);
+  const tokens = stored[TOKEN_STORAGE_KEY];
   return {
-    authorized: Boolean(stored[TOKEN_STORAGE_KEY] && stored[TOKEN_STORAGE_KEY].refresh_token),
+    authorized: Boolean(tokens && tokens.access_token && tokens.expires_at > Date.now()),
     configured: Boolean(stored[CLIENT_ID_STORAGE_KEY])
   };
 }
@@ -35,18 +36,13 @@ async function authorize() {
 
   const redirectUri = getFirefoxRedirectUri();
   const state = randomBase64Url(24);
-  const verifier = randomBase64Url(32);
-  const challenge = await createCodeChallenge(verifier);
   const params = new URLSearchParams({
     client_id: oauthClientId,
     redirect_uri: redirectUri,
-    response_type: 'code',
+    response_type: 'token',
     scope: GOOGLE_SCOPE,
-    access_type: 'offline',
-    prompt: 'consent',
+    include_granted_scopes: 'true',
     state,
-    code_challenge: challenge,
-    code_challenge_method: 'S256'
   });
 
   const callback = await browser.identity.launchWebAuthFlow({
@@ -55,32 +51,22 @@ async function authorize() {
   });
 
   const callbackUrl = new URL(callback);
-  const returnedState = callbackUrl.searchParams.get('state') || new URLSearchParams(callbackUrl.hash.slice(1)).get('state');
-  const code = callbackUrl.searchParams.get('code') || new URLSearchParams(callbackUrl.hash.slice(1)).get('code');
-  const authError = callbackUrl.searchParams.get('error') || new URLSearchParams(callbackUrl.hash.slice(1)).get('error');
+  const fragment = new URLSearchParams(callbackUrl.hash.slice(1));
+  const returnedState = fragment.get('state');
+  const accessToken = fragment.get('access_token');
+  const expiresIn = Number(fragment.get('expires_in'));
+  const authError = fragment.get('error');
   if (authError) throw new Error(`Google authorization failed: ${authError}`);
-  if (!code || returnedState !== state) {
+  if (!accessToken || returnedState !== state || !Number.isFinite(expiresIn) || expiresIn <= 0) {
     throw new Error('Google authorization response was invalid. Please try again.');
   }
 
-  const response = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: oauthClientId,
-      code,
-      code_verifier: verifier,
-      grant_type: 'authorization_code',
-      redirect_uri: redirectUri
-    })
-  });
-  const tokens = await readJsonResponse(response, 'Could not exchange the Google authorization code');
-  if (!tokens.access_token) throw new Error('Google did not return an access token.');
-  if (!tokens.refresh_token) {
-    throw new Error('Google did not return a refresh token. Revoke the app in your Google Account and authorize again.');
-  }
-
-  tokens.expires_at = Date.now() + (Number(tokens.expires_in) || 3600) * 1000;
+  const tokens = {
+    access_token: accessToken,
+    token_type: fragment.get('token_type') || 'Bearer',
+    expires_in: expiresIn,
+    expires_at: Date.now() + expiresIn * 1000
+  };
   await browser.storage.local.set({ [TOKEN_STORAGE_KEY]: tokens });
   return { authorized: true };
 }
@@ -88,11 +74,12 @@ async function authorize() {
 async function disconnect() {
   const stored = await browser.storage.local.get(TOKEN_STORAGE_KEY);
   const tokens = stored[TOKEN_STORAGE_KEY];
-  if (tokens && tokens.refresh_token) {
+  const token = tokens && (tokens.refresh_token || tokens.access_token);
+  if (token) {
     const response = await fetch('https://oauth2.googleapis.com/revoke', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: tokens.refresh_token })
+      body: new URLSearchParams({ token })
     });
     if (!response.ok) {
       throw new Error(`Google token revocation failed (${response.status}). Remove the app from your Google Account to revoke access.`);
@@ -117,35 +104,14 @@ async function addCalendarEvent(data) {
 }
 
 async function getAccessToken() {
-  const stored = await browser.storage.local.get([TOKEN_STORAGE_KEY, CLIENT_ID_STORAGE_KEY]);
-  const tokens = stored[TOKEN_STORAGE_KEY];
-  if (!tokens || !tokens.refresh_token) {
+  const { googleTokens: tokens } = await browser.storage.local.get(TOKEN_STORAGE_KEY);
+  if (!tokens || !tokens.access_token) {
     throw new Error('Connect Google Calendar before adding an event.');
   }
-  if (tokens.access_token && tokens.expires_at > Date.now() + 60_000) {
+  if (tokens.expires_at > Date.now() + 60_000) {
     return tokens.access_token;
   }
-
-  const response = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      client_id: stored[CLIENT_ID_STORAGE_KEY],
-      refresh_token: tokens.refresh_token,
-      grant_type: 'refresh_token'
-    })
-  });
-  const refreshed = await readJsonResponse(response, 'Could not refresh Google authorization');
-  if (!refreshed.access_token) throw new Error('Google did not return a refreshed access token.');
-
-  const updatedTokens = {
-    ...tokens,
-    ...refreshed,
-    refresh_token: refreshed.refresh_token || tokens.refresh_token,
-    expires_at: Date.now() + (Number(refreshed.expires_in) || 3600) * 1000
-  };
-  await browser.storage.local.set({ [TOKEN_STORAGE_KEY]: updatedTokens });
-  return updatedTokens.access_token;
+  throw new Error('Google access token expired. Reconnect Google Calendar.');
 }
 
 function buildCalendarEvent(data) {
@@ -237,13 +203,6 @@ function randomBase64Url(byteLength) {
   const bytes = crypto.getRandomValues(new Uint8Array(byteLength));
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
-async function createCodeChallenge(verifier) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-  let binary = '';
-  for (const byte of new Uint8Array(digest)) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
