@@ -74,12 +74,10 @@ For local installation and Google OAuth setup, follow [`firefox-extension/README
 
 ## Usage
 
-1. **Authorize**: Click "Authorize with Google" to connect your account
-2. **Add Homework**: Fill in the course, homework title, and due date
-3. **Format**:
-   - All-day event: `2026-02-02`
-   - Timed event: `2026-02-02 23:59`
-4. Submit to add to your Google Calendar
+1. **Connect your calendar**: Click "Authorize with Google" to connect your account
+2. **Add a due date**: Enter the course, assignment title, and due date. Links and a specific time are optional.
+3. **Add an event**: Enter an event title and date. Add a time to make it a timed event, or leave it blank for an all-day event.
+4. Submit to add the item to your Google Calendar
 
 ## File Structure
 

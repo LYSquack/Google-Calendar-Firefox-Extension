@@ -3,119 +3,121 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Homework Calendar Tracker</title>
+  <title>Calendar Tracker</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>📚 Homework Calendar Tracker</h1>
-      <p>Add your homework to Google Calendar</p>
+      <h1>Calendar Tracker</h1>
+      <p>Stay on top of deadlines and what's coming up.</p>
     </header>
 
     <main>
       <div id="auth-section" class="section">
-        <h2>Step 1: Authorize</h2>
-        <p id="auth-status" class="status">Not authorized</p>
+        <h2>Connect your calendar</h2>
+        <p id="auth-status" class="status" role="status" aria-live="polite">Not authorized</p>
         <button id="authorize-btn" class="btn btn-primary">Authorize with Google</button>
-        <button id="paste-code-btn" class="btn" style="margin-top:10px;background:#f0f0f0;color:#333;">Paste authorization code</button>
-        <div id="paste-code-area" style="display:none;margin-top:10px;">
-          <input id="auth-code-input" type="text" placeholder="Paste auth code here" style="width:70%;padding:8px;border-radius:6px;border:1px solid #ccc;">
-          <button id="submit-auth-code-btn" class="btn" style="width:25%;margin-left:5px;">Submit</button>
+        <button id="paste-code-btn" class="btn btn-secondary auth-fallback">Have an authorization code?</button>
+        <div id="paste-code-area" class="auth-code-area" hidden>
+          <label for="auth-code-input">Authorization code</label>
+          <div class="auth-code-fields">
+            <input id="auth-code-input" type="text" placeholder="Paste your code here">
+            <button id="submit-auth-code-btn" class="btn btn-secondary">Connect</button>
+          </div>
         </div>
-        <div id="auth-message" class="message"></div>
+        <div id="auth-message" class="message" role="status" aria-live="polite"></div>
       </div>
 
-      <div id="step2-choice" class="section" style="display: none;">
-        <h2>Step 2: Choose action</h2>
-        <button id="choice-addhw" class="btn btn-success" style="margin-bottom:10px;">Add Homework</button>
-        <button id="choice-addtest" class="btn" style="background:#ffd166;color:#222;">Add Test Date (All-day)</button>
+      <div id="step2-choice" class="section" hidden>
+        <h2>What would you like to add?</h2>
+        <div class="action-grid">
+          <button id="choice-addhw" class="btn action-card btn-success" type="button">
+            <span class="action-title">Add a due date</span>
+            <span class="action-description">Track an assignment deadline, with an optional course and links.</span>
+          </button>
+          <button id="choice-addtest" class="btn action-card btn-event" type="button">
+            <span class="action-title">Add an event</span>
+            <span class="action-description">Add a personal event to your calendar, all day or at a set time.</span>
+          </button>
+        </div>
       </div>
 
-      <div id="form-section" class="section" style="display: none;">
-        <h2 id="form-title">Step 2: Add Homework</h2>
-        <button id="step2-back" class="btn" style="margin-bottom:10px;background:#f0f0f0;color:#333;">← Back</button>
+      <div id="form-section" class="section" hidden>
+        <h2 id="form-title">Add a due date</h2>
+        <button id="step2-back" class="btn btn-back" type="button">← Choose a different action</button>
         <form id="hw-form">
-          <div class="form-group">
+          <div id="course-group" class="form-group">
             <label for="course">Course</label>
             <input 
               type="text" 
               id="course" 
-              placeholder="e.g., CS130" 
+              placeholder="e.g., Biology 101"
               value="CS130"
               required
             >
           </div>
 
           <div class="form-group">
-            <label for="title">Homework Title</label>
+            <label id="title-label" for="title">Assignment title</label>
             <input 
               type="text" 
               id="title" 
-              placeholder="e.g., Assignment 3" 
+              placeholder="e.g., Research paper"
               required
             >
           </div>
 
-          <div class="form-group">
-            <label for="hw-url">Homework Link(s) (Optional)</label>
+          <div id="links-group" class="form-group">
+            <label for="hw-url">Helpful links <span class="optional">(optional)</span></label>
             <textarea
               id="hw-url"
               rows="3"
-              placeholder="Add one or many links, separated by commas or new lines. Example:&#10;https://canvas.ucsb.edu/assignment1&#10;https://example.com/notes"
+              placeholder="Paste one or more links, one per line"
             ></textarea>
-            <small>You can add one link or multiple links for the same event.</small>
+            <small>Links will be included with your calendar reminder.</small>
           </div>
 
           <div class="form-group">
-            <label for="due-date">Due Date</label>
+            <label id="date-label" for="due-date">Due date</label>
             <input 
-              type="text" 
+              type="date"
               id="due-date" 
-              placeholder="YYYY-MM-DD" 
-              value="2026-02-02"
               required
             >
-            <small>Use YYYY-MM-DD for all-day events</small>
           </div>
 
           <div class="form-group">
-            <label for="due-time">Time (Optional)</label>
-            <div style="display:flex; gap:8px; align-items:center;">
+            <label id="time-label" for="due-time">Time <span class="optional">(optional)</span></label>
+            <div class="time-fields">
               <input 
-                type="text" 
+                type="time"
                 id="due-time" 
-                placeholder="HH:MM" 
-                style="flex:1;"
+                aria-label="Time"
               >
-              <select id="due-ampm" style="min-width:80px;">
-                <option value="">--</option>
-                <option value="AM">AM</option>
-                <option value="PM">PM</option>
-              </select>
             </div>
-            <small>Optional. Example: 8:30 PM</small>
+            <small>Leave blank to make it an all-day calendar item.</small>
           </div>
 
-          <button type="submit" class="btn btn-success">Add to Calendar</button>
+          <button id="submit-btn" type="submit" class="btn btn-success">Add due date</button>
         </form>
 
-        <div id="form-message" class="message"></div>
+        <div id="form-message" class="message" role="status" aria-live="polite"></div>
       </div>
 
       <div class="info-section">
-        <h3>ℹ️ Setup Instructions</h3>
+        <h3>First time here?</h3>
+        <p>Connect your Google Calendar above to start adding items.</p>
         <ol>
-          <li>Download <code>credentials.json</code> from <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a></li>
-          <li>Save it as <code>CalendarTrackerCredentials.json</code> in the app data folder</li>
-          <li>Click "Authorize with Google" to connect your account</li>
-          <li>Add your homework events!</li>
+          <li>Create OAuth credentials in <a href="https://console.cloud.google.com/" target="_blank" rel="noreferrer">Google Cloud Console</a>.</li>
+          <li>Save them as <code>CalendarTrackerCredentials.json</code> in the app data folder.</li>
+          <li>Choose <strong>Authorize with Google</strong> to finish connecting.</li>
         </ol>
       </div>
     </main>
 
     <footer>
-      <p>Credentials location: <code id="cred-path"></code></p>
+      <p>Google credentials are stored at<br><code id="cred-path"></code></p>
     </footer>
   </div>
 

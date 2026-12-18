@@ -30,26 +30,20 @@ npm start
 
 ### 4. Use the App
 1. Click **"Authorize with Google"** to connect your Google account
-2. Fill in homework details:
-   - **Course**: Class name (e.g., CS130)
-   - **Title**: Assignment name (e.g., Project 3)
-   - **Due Date**: `YYYY-MM-DD` or `YYYY-MM-DD HH:MM`
-3. Click **"Add to Calendar"**
-4. Event appears in your Google Calendar with reminders!
+2. Choose **"Add a due date"** for an assignment deadline or **"Add an event"** for a general calendar item
+3. Enter a title and date. For a due date, you can also include a course and helpful links.
+4. Optionally add a time; leave it blank for an all-day item
+5. Submit to add the item to your Google Calendar
 
 ## Date Format Examples
 
-| Format | Type | Result |
-|--------|------|--------|
-| `2026-02-15` | All-day | Event spans entire day |
-| `2026-02-15 23:59` | Timed | Event at 11:59 PM PST |
-| `2026-02-15 14:00` | Timed | Event at 2:00 PM PST |
+Choose the date and optional time with the form controls. Times are entered in your local format and calendar events use Pacific Time.
 
 ## Tips
 
-- Use all-day format for general due dates
-- Use timed format for specific due times
-- All times are in PST (America/Los_Angeles timezone)
+- Leave time blank for an all-day item
+- Add a time for a specific due time or event
+- Timed entries use Pacific Time (America/Los_Angeles timezone)
 - Events are set to remind 1 day and 3 hours before
 
 ## Troubleshooting
