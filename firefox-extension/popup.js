@@ -10,7 +10,7 @@ const formMessage = document.getElementById('form-message');
 const submitButton = document.getElementById('submit-btn');
 const settingsLink = document.getElementById('open-settings');
 
-let currentMode = 'homework';
+let currentMode = 'due';
 
 document.addEventListener('DOMContentLoaded', () => {
   checkAuth();
@@ -44,16 +44,11 @@ disconnectButton.addEventListener('click', async () => {
 });
 
 document.getElementById('choice-addhw').addEventListener('click', () => {
-  currentMode = 'homework';
-  openForm('Add Homework');
+  setFormMode('due');
 });
 
 document.getElementById('choice-addtest').addEventListener('click', () => {
-  currentMode = 'test';
-  formTitle.textContent = 'Add Test Date (all-day)';
-  document.getElementById('title').value ||= 'Test';
-  document.getElementById('due-date').value = localDateString(new Date());
-  openForm();
+  setFormMode('event');
 });
 
 document.getElementById('step2-back').addEventListener('click', () => {
@@ -70,13 +65,14 @@ homeworkForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const dueDate = document.getElementById('due-date').value.trim();
   const dueTime = document.getElementById('due-time').value.trim();
-  const amPm = document.getElementById('due-ampm').value;
+  const course = document.getElementById('course').value.trim();
+  const title = document.getElementById('title').value.trim();
   if (!dueDate) {
-    showMessage(formMessage, 'Enter a due date.', 'error');
+    showMessage(formMessage, `Enter an ${currentMode === 'due' ? 'due' : 'event'} date.`, 'error');
     return;
   }
-  if (currentMode === 'homework' && dueTime && !amPm) {
-    showMessage(formMessage, 'Choose AM or PM for the due time.', 'error');
+  if (!title || (currentMode === 'due' && !course)) {
+    showMessage(formMessage, currentMode === 'due' ? 'Enter a course and assignment title.' : 'Enter an event title.', 'error');
     return;
   }
 
@@ -86,28 +82,22 @@ homeworkForm.addEventListener('submit', async (event) => {
     .map((link) => link.trim())
     .filter((link) => /^https?:\/\//i.test(link));
   const data = {
-    course: document.getElementById('course').value.trim(),
-    title: document.getElementById('title').value.trim(),
+    type: currentMode,
+    course,
+    title,
     hwUrls,
-    dueDate: currentMode === 'test' || !dueTime
-      ? dueDate
-      : `${dueDate} ${dueTime} ${amPm}`,
-    colorId: currentMode === 'test' ? '5' : '11'
+    dueDate: dueTime ? `${dueDate} ${dueTime}` : dueDate,
+    colorId: currentMode === 'event' ? '5' : '11'
   };
 
-  if (!data.course || !data.title) {
-    showMessage(formMessage, 'Enter both a course and title.', 'error');
-    return;
-  }
-
   setBusy(submitButton, true);
-  showMessage(formMessage, 'Adding event...', 'success');
+  showMessage(formMessage, `Adding ${currentMode === 'due' ? 'due date' : 'event'}...`, 'success');
   try {
     const result = await browser.runtime.sendMessage({ type: 'ADD_EVENT', data });
     showMessage(formMessage, result.message, 'success');
     homeworkForm.reset();
     document.getElementById('course').value = 'CS130';
-    document.getElementById('due-date').value = '';
+    document.getElementById('due-date').value = localDateString(new Date());
   } catch (error) {
     showMessage(formMessage, error.message, 'error');
   } finally {
@@ -132,10 +122,26 @@ async function checkAuth() {
   }
 }
 
-function openForm(title) {
-  if (title) formTitle.textContent = title;
+function setFormMode(mode) {
+  homeworkForm.reset();
+  currentMode = mode;
+  const isDue = mode === 'due';
+  formTitle.textContent = isDue ? 'Add a due date' : 'Add an event';
+  document.getElementById('title-label').textContent = isDue ? 'Assignment title' : 'Event title';
+  document.getElementById('date-label').textContent = isDue ? 'Due date' : 'Event date';
+  document.getElementById('time-label').textContent = `${isDue ? 'Due time' : 'Event time'} (optional)`;
+  document.getElementById('submit-btn').textContent = isDue ? 'Add due date' : 'Add event';
+  document.getElementById('course-group').hidden = !isDue;
+  document.getElementById('course').required = isDue;
+  document.getElementById('links-group').hidden = !isDue;
+  document.getElementById('title').placeholder = isDue ? 'e.g., Research paper' : 'e.g., Study group';
+  document.getElementById('due-time').setAttribute('aria-label', isDue ? 'Due time' : 'Event time');
+  document.getElementById('due-date').value = localDateString(new Date());
+  formMessage.className = 'message';
+  formMessage.textContent = '';
   step2Choice.hidden = true;
   formSection.hidden = false;
+  document.getElementById('title').focus();
 }
 
 function showMessage(element, message, type) {

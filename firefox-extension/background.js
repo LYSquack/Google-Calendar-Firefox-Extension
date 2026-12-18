@@ -100,7 +100,8 @@ async function addCalendarEvent(data) {
     body: JSON.stringify(event)
   });
   const result = await readJsonResponse(response, 'Could not add the event to Google Calendar');
-  return { message: `Event added to Google Calendar: ${result.htmlLink || result.summary}` };
+  const action = data.type === 'event' ? 'Event' : 'Due date';
+  return { message: `${action} added to Google Calendar: ${result.htmlLink || result.summary}` };
 }
 
 async function getAccessToken() {
@@ -116,13 +117,14 @@ async function getAccessToken() {
 
 function buildCalendarEvent(data) {
   if (!data || typeof data !== 'object') throw new Error('Event details are missing.');
+  const isDue = data.type !== 'event';
   const course = String(data.course || '').trim();
   const title = String(data.title || '').trim();
   const dueDate = String(data.dueDate || '').trim();
-  if (!course || !title) throw new Error('Course and title are required.');
+  if (!title || (isDue && !course)) throw new Error(isDue ? 'Course and title are required.' : 'Event title is required.');
 
-  const match = /^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{1,2}):(\d{2})\s+(AM|PM))?$/i.exec(dueDate);
-  if (!match) throw new Error('Due date must be YYYY-MM-DD, optionally followed by HH:MM AM/PM.');
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{1,2}):(\d{2})(?:\s*(AM|PM))?)?$/i.exec(dueDate);
+  if (!match) throw new Error('Date must be YYYY-MM-DD, optionally followed by a time.');
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
@@ -138,10 +140,10 @@ function buildCalendarEvent(data) {
     ? `\n\nAssignment links:\n${links.map((link) => `- ${link}`).join('\n')}`
     : '';
   const event = {
-    summary: `${course} - ${title}`,
-    description: `Homework due - Tracked from Calendar Tracker${linksDescription}`,
-    colorId: String(data.colorId || '11')
+    summary: isDue ? `${course} - ${title}` : title,
+    colorId: String(data.colorId || (isDue ? '11' : '5'))
   };
+  if (isDue) event.description = `Due date - Tracked from Calendar Tracker${linksDescription}`;
 
   if (!match[4]) {
     const nextDay = new Date(Date.UTC(year, month - 1, day + 1));
@@ -154,10 +156,12 @@ function buildCalendarEvent(data) {
 
   let hour = Number(match[4]);
   const minute = Number(match[5]);
-  if (hour < 1 || hour > 12 || minute > 59) throw new Error('Enter a valid time between 1:00 and 12:59.');
-  const isPm = match[6].toUpperCase() === 'PM';
-  if (isPm && hour !== 12) hour += 12;
-  if (!isPm && hour === 12) hour = 0;
+  const meridiem = match[6] && match[6].toUpperCase();
+  if (minute > 59 || (meridiem ? hour < 1 || hour > 12 : hour > 23)) {
+    throw new Error('Enter a valid time.');
+  }
+  if (meridiem === 'PM' && hour !== 12) hour += 12;
+  if (meridiem === 'AM' && hour === 12) hour = 0;
   const utcMillis = Date.UTC(year, month - 1, day, hour, minute) - pacificOffsetMinutes(year, month, day, hour, minute) * 60_000;
   const start = new Date(utcMillis);
   const end = new Date(utcMillis + 30 * 60_000);

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Homework Calendar Tracker",
+  "name": "Calendar Tracker",
   "version": "1.0.0",
-  "description": "Add homework and test dates to Google Calendar.",
+  "description": "Add due dates and events to Google Calendar.",
   "permissions": [
     "identity",
     "storage"
@@ -13,7 +13,7 @@
     "https://www.googleapis.com/*"
   ],
   "action": {
-    "default_title": "Homework Calendar Tracker",
+    "default_title": "Calendar Tracker",
     "default_popup": "popup.html"
   },
   "options_ui": {

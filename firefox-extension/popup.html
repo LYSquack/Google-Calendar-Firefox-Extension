@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Homework Calendar Tracker</title>
+  <title>Calendar Tracker</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="popup">
   <div class="container">
     <header>
-      <h1>Homework Calendar Tracker</h1>
-      <p>Add assignments to Google Calendar</p>
+      <h1>Calendar Tracker</h1>
+      <p>Keep deadlines and events in one place.</p>
     </header>
 
     <main>
@@ -24,45 +24,47 @@
 
       <section id="step2-choice" class="section" hidden>
         <h2>Choose an action</h2>
-        <button id="choice-addhw" class="btn btn-success" type="button">Add Homework</button>
-        <button id="choice-addtest" class="btn btn-test" type="button">Add Test Date</button>
+        <div class="action-grid">
+          <button id="choice-addhw" class="btn action-card btn-success" type="button">
+            <span class="action-title">Add a due date</span>
+            <span class="action-description">Track an assignment deadline with an optional course and links.</span>
+          </button>
+          <button id="choice-addtest" class="btn action-card btn-event" type="button">
+            <span class="action-title">Add an event</span>
+            <span class="action-description">Add a personal event, all day or at a set time.</span>
+          </button>
+        </div>
       </section>
 
       <section id="form-section" class="section" hidden>
-        <h2 id="form-title">Add Homework</h2>
-        <button id="step2-back" class="btn btn-secondary back-button" type="button">Back</button>
+        <h2 id="form-title">Add a due date</h2>
+        <button id="step2-back" class="btn btn-secondary back-button" type="button">← Choose a different action</button>
         <form id="hw-form">
-          <div class="form-group">
+          <div id="course-group" class="form-group">
             <label for="course">Course</label>
-            <input id="course" type="text" placeholder="e.g., CS130" value="CS130" required>
+            <input id="course" type="text" placeholder="e.g., Biology 101" value="CS130" required>
           </div>
           <div class="form-group">
-            <label for="title">Homework title</label>
-            <input id="title" type="text" placeholder="e.g., Assignment 3" required>
+            <label id="title-label" for="title">Assignment title</label>
+            <input id="title" type="text" placeholder="e.g., Research paper" required>
+          </div>
+          <div id="links-group" class="form-group">
+            <label for="hw-url">Helpful links <span class="optional">(optional)</span></label>
+            <textarea id="hw-url" rows="3" placeholder="Paste one or more links, one per line"></textarea>
+            <small>Links will be included with your calendar reminder.</small>
           </div>
           <div class="form-group">
-            <label for="hw-url">Homework link(s), optional</label>
-            <textarea id="hw-url" rows="3" placeholder="One URL per line"></textarea>
-            <small>Only http:// and https:// links are added.</small>
+            <label id="date-label" for="due-date">Due date</label>
+            <input id="due-date" type="date" required>
           </div>
           <div class="form-group">
-            <label for="due-date">Due date</label>
-            <input id="due-date" type="text" placeholder="YYYY-MM-DD" required>
-            <small>Use YYYY-MM-DD for an all-day event.</small>
-          </div>
-          <div class="form-group">
-            <label for="due-time">Due time, optional</label>
+            <label id="time-label" for="due-time">Due time <span class="optional">(optional)</span></label>
             <div class="time-fields">
-              <input id="due-time" type="text" placeholder="HH:MM" aria-label="Due time">
-              <select id="due-ampm" aria-label="AM or PM">
-                <option value="">--</option>
-                <option value="AM">AM</option>
-                <option value="PM">PM</option>
-              </select>
+              <input id="due-time" type="time" aria-label="Due time">
             </div>
-            <small>For example, 8:30 PM. Times use Pacific Time.</small>
+            <small>Leave blank to make it an all-day calendar item. Times use Pacific Time.</small>
           </div>
-          <button id="submit-btn" type="submit" class="btn btn-success">Add to Calendar</button>
+          <button id="submit-btn" type="submit" class="btn btn-success">Add due date</button>
         </form>
         <p id="form-message" class="message" role="status" aria-live="polite"></p>
       </section>
